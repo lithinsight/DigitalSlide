@@ -5,6 +5,8 @@ import scyjava
 import pyvips
 import ast
 import time
+import os
+import random
 
 start_time = time.perf_counter()
 scyjava.config.add_option('-Xmx12g') #give the JVM 12g Memory
@@ -15,7 +17,7 @@ print(f"ImageJ instance initiated in {time.perf_counter() - start_time} seconds"
 directory =r'C:/Petrography/Test2'  # directory for plugin, work out how to do it from a root to do more than one set in a run
 basenames = ['Test2_XPL_2x_{ii}.jpg','Test2_PPL_2x_{ii}.jpg']  #when doing batch mode these need to be created procedurally
 pixelres = 903  #these need to be confirmed
-gridsizex = 12   #see if we can pull this from the capture log
+gridsizex = 2   #see if we can pull this from the capture log
 gridsizey = 10
 
 
@@ -83,11 +85,16 @@ print("Images unpacked")
 print("Save as Geotiff")
 imagelist = ast.literal_eval(str(ij.WindowManager.getImageTitles()))
 for image in imagelist:
-    parray = ij.py.from_java(ij.WindowManager.getImage(image))
-    im = pyvips.Image.new_from_array(parray)
+    #parray = ij.py.from_java(ij.WindowManager.getImage(image))
+    tempname = f"{random.randrange(1000,1999,1)}_temp.jpg"
+    ij.IJ.saveAs(ij.WindowManager.getImage(image),'Jpeg',tempname)
+    time.sleep(10)
+    im = pyvips.Image.new_from_file(tempname)
     im.tiffsave(f"{directory}/{image}.tif",
                pyramid=True, compression='JPEG',
                 xres=pixelres, yres=pixelres, resunit=0,
               tile_width=256, tile_height=256)
+    os.remove(tempname)
     print(f"{image} saved")
+
 print(f"{len(basenames)} images saved in {time.perf_counter() - start_time} seconds")
